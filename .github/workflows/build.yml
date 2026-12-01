@@ -23,7 +23,7 @@ jobs:
       version: ${{ steps.check.outputs.version }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Check whether version needs a release
         id: check
@@ -81,7 +81,7 @@ jobs:
             bash -c \
             "cd /workspace && \
               python -m pip install -r requirements.txt && \
-              pyinstaller --clean --onedir --name driver \
+              pyinstaller --clean --onedir --strip --name driver \
                 --add-data driver.json:. \
                 --collect-all zeroconf \
                 --collect-all ucapi \

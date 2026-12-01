@@ -79,6 +79,7 @@ class SpotifyDevice(PollingDevice):
         self._playing_poll_interval: int = poll_interval
         self._devices_fetched_at: float | None = None
         self._client: SpotifyClient | None = None
+        self._connect_lock = asyncio.Lock()
         self._state: str = "UNAVAILABLE"
 
         self._is_playing: bool = False
@@ -328,6 +329,10 @@ class SpotifyDevice(PollingDevice):
         except Exception as err:
             _LOG.debug("[%s] Playback refresh failed: %s", self.log_id, err)
 
+    async def connect(self) -> bool:
+        async with self._connect_lock:
+            return await super().connect()
+
     async def establish_connection(self) -> None:
         cfg = self._device_config
         self._client = SpotifyClient(cfg.access_token, cfg.refresh_token)
@@ -340,9 +345,10 @@ class SpotifyDevice(PollingDevice):
             except SpotifyAuthError:
                 await self._handle_auth_failure()
                 raise ConnectionError("Spotify re-authentication required")
-            if not token_data:
-                raise ConnectionError("Failed to refresh Spotify access token")
-            self._persist_tokens(token_data)
+            if token_data:
+                self._persist_tokens(token_data)
+            else:
+                _LOG.warning("[%s] Token refresh failed, the poll loop will retry", self.log_id)
 
         self._discovery.start()
         self._state = "ON"
@@ -470,17 +476,18 @@ class SpotifyDevice(PollingDevice):
                 _LOG.debug("[%s] Could not set integration error state: %s", self.log_id, err)
 
     async def disconnect(self) -> None:
-        if self._playback_refresh_task:
-            self._playback_refresh_task.cancel()
-            with contextlib.suppress(asyncio.CancelledError):
-                await self._playback_refresh_task
-            self._playback_refresh_task = None
-        self._discovery.stop()
-        if self._client:
-            await self._client.close()
-            self._client = None
-        self._state = "UNAVAILABLE"
-        await super().disconnect()
+        async with self._connect_lock:
+            if self._playback_refresh_task:
+                self._playback_refresh_task.cancel()
+                with contextlib.suppress(asyncio.CancelledError):
+                    await self._playback_refresh_task
+                self._playback_refresh_task = None
+            self._discovery.stop()
+            if self._client:
+                await self._client.close()
+                self._client = None
+            self._state = "UNAVAILABLE"
+            await super().disconnect()
 
     def _update_device_cache(self, api_devices: list[dict[str, Any]]) -> None:
         now = time.time()

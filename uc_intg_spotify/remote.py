@@ -1,6 +1,7 @@
 """Spotify remote entity. :copyright: (c) 2024 by Meir Miyara. :license: MPL-2.0"""
 from __future__ import annotations
 
+import asyncio
 import logging
 from typing import Any, TYPE_CHECKING
 
@@ -71,15 +72,33 @@ class SpotifyRemote(RemoteEntity):
             return StatusCodes.SERVICE_UNAVAILABLE
 
         try:
-            if cmd_id != remote.Commands.SEND_CMD:
+            if cmd_id == remote.Commands.SEND_CMD:
+                status = await self._handle_send_cmd(client, params)
+            elif cmd_id == remote.Commands.SEND_CMD_SEQUENCE:
+                status = await self._handle_sequence(client, params)
+            else:
                 return StatusCodes.NOT_IMPLEMENTED
-            status = await self._handle_send_cmd(client, params)
         except Exception as err:
             _LOG.error("Remote command %s failed: %s", cmd_id, err)
             status = StatusCodes.SERVER_ERROR
         if status == StatusCodes.SERVER_ERROR and client.is_rate_limited():
             return StatusCodes.SERVICE_UNAVAILABLE
         return status
+
+    async def _handle_sequence(self, client, params: dict[str, Any] | None) -> StatusCodes:
+        params = params or {}
+        sequence = params.get("sequence") or []
+        commands = sequence.split(",") if isinstance(sequence, str) else list(sequence)
+        if not commands:
+            return StatusCodes.BAD_REQUEST
+        delay = int(params.get("delay", 0) or 0) / 1000
+        for index, command in enumerate(commands):
+            status = await self._handle_send_cmd(client, {"command": str(command).strip()})
+            if status != StatusCodes.OK:
+                return status
+            if delay and index < len(commands) - 1:
+                await asyncio.sleep(delay)
+        return StatusCodes.OK
 
     async def _handle_send_cmd(self, client, params: dict[str, Any] | None) -> StatusCodes:
         if not params or "command" not in params:
