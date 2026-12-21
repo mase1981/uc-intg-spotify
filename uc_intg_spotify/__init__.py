@@ -11,6 +11,7 @@ from ucapi_framework import BaseConfigManager, get_config_path
 from uc_intg_spotify.config import SpotifyDeviceConfig
 from uc_intg_spotify.driver import SpotifyDriver
 from uc_intg_spotify.setup import SpotifySetupFlow
+from uc_intg_spotify.web_server import SpotifyWebServer, enabled, load_key, public_url
 
 try:
     driver_path = Path(__file__).parent.parent / "driver.json"
@@ -45,6 +46,21 @@ async def main() -> None:
     setup_handler = SpotifySetupFlow.create_handler(driver)
     driver_json_path = os.path.join(os.path.dirname(__file__), "..", "driver.json")
     await driver.api.init(os.path.abspath(driver_json_path), setup_handler)
+    browser = None
+    if enabled():
+        try:
+            token = load_key(config_path)
+            url = public_url()
+            browser = SpotifyWebServer(driver, token)
+            await browser.start()
+            driver.configure_webview(url, token)
+            if not url:
+                _LOG.info("LAN address unavailable or native advertising disabled; set UC_SPOTIFY_WEB_URL or add manually")
+        except Exception:
+            _LOG.exception("Could not start Spotify browser; continuing with native integration entities")
+            if browser:
+                await browser.close()
+            browser = None
     await driver.register_all_device_instances(connect=False)
 
     device_count = len(list(config_manager.all()))
@@ -52,7 +68,11 @@ async def main() -> None:
         DeviceStates.CONNECTED if device_count > 0 else DeviceStates.DISCONNECTED
     )
     _LOG.info("Spotify integration started - %d device(s) configured", device_count)
-    await asyncio.Future()
+    try:
+        await asyncio.Future()
+    finally:
+        if browser:
+            await browser.close()
 
 
 if __name__ == "__main__":

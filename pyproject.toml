@@ -30,6 +30,7 @@ dependencies = [
     "aiohttp>=3.9.0",
     "certifi>=2023.0.0",
     "zeroconf>=0.131.0",
+    "Pillow>=10.3.0",
 ]
 
 [project.urls]
@@ -42,3 +43,6 @@ packages = ["uc_intg_spotify"]
 
 [tool.setuptools.dynamic]
 version = {attr = "uc_intg_spotify.__version__"}
+
+[tool.setuptools.package-data]
+uc_intg_spotify = ["web/*.html", "web/*.css", "web/*.js"]
