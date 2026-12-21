@@ -237,3 +237,19 @@ body.dpad-mode .range:focus { border-radius:8px; }
 @media(max-width:350px){.home-shelf .art-card{flex-basis:42%;min-width:94px}}
 
 .home-shelf:empty { min-height:160px; }
+
+/* Explicit direction-locking for touches starting on a horizontal artwork shelf.
+   Mouse wheels, keyboard focus, and ordinary page touches retain native scrolling. */
+.shelf-gestures .home-shelf,
+.shelf-gestures .home-shortcuts,
+.shelf-gestures .chips {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.shelf-gestures .home-shelf img {
+  -webkit-user-drag: none;
+}
+.home-shelf.gesture-dragging {
+  scroll-snap-type: none;
+}

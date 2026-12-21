@@ -502,6 +502,110 @@ async function boot() {
     content.append(form,empty(e.message));
   }
 }
+// A horizontal shelf must not swallow a vertical page swipe on small touchscreens.
+// Own only touches starting on a horizontal scroller; all other scrolling stays native.
+function installShelfGestures() {
+  if (!("PointerEvent" in window)) return;
+  document.documentElement.classList.add("shelf-gestures");
+  let gesture = null, momentum = 0, momentumShelf = null, suppressClick = false;
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const shelfSelector = ".home-shelf,.home-shortcuts,.chips";
+  function stopMomentum() {
+    if (momentum) cancelAnimationFrame(momentum);
+    momentum = 0;
+    momentumShelf?.classList.remove("gesture-dragging");
+    momentumShelf = null;
+  }
+  function scrollBy(target, axis, distance) {
+    const property = axis === "x" ? "scrollLeft" : "scrollTop";
+    const before = target[property];
+    target[property] += distance;
+    return target[property] !== before;
+  }
+  function glide(g) {
+    const target = g.axis === "x" ? g.shelf : content;
+    let speed = Math.max(-2.5, Math.min(2.5, g.speed));
+    if (reduceMotion.matches || Math.abs(speed) < .08 || performance.now() - g.lastTime > 110) {
+      g.shelf.classList.remove("gesture-dragging");
+      return;
+    }
+    momentumShelf = g.shelf;
+    let previous = performance.now(), started = previous;
+    const frame = now => {
+      if (!g.shelf.isConnected || now - started > 650) { stopMomentum(); return; }
+      const elapsed = Math.min(32, now - previous);
+      previous = now;
+      // Friction makes short drags precise and lets quicker swipes travel naturally.
+      speed *= Math.pow(.92, elapsed / 16);
+      if (Math.abs(speed) < .035 || !scrollBy(target, g.axis, speed * elapsed)) {
+        stopMomentum(); return;
+      }
+      momentum = requestAnimationFrame(frame);
+    };
+    momentum = requestAnimationFrame(frame);
+  }
+  document.addEventListener("pointerdown", event => {
+    stopMomentum();
+    suppressClick = false;
+    if (gesture && gesture.id !== event.pointerId) {
+      gesture.shelf.classList.remove("gesture-dragging");
+      gesture = null;
+    }
+  }, true);
+  content.addEventListener("pointerdown", event => {
+    if (!event.isPrimary || !["touch", "pen"].includes(event.pointerType)) return;
+    const shelf = event.target.closest(shelfSelector);
+    if (!shelf) return;
+    gesture = {
+      id: event.pointerId, shelf, axis: null,
+      startX: event.clientX, startY: event.clientY,
+      lastX: event.clientX, lastY: event.clientY, lastTime: performance.now(), speed: 0
+    };
+  });
+  content.addEventListener("pointermove", event => {
+    const g = gesture;
+    if (!g || g.id !== event.pointerId) return;
+    const x = event.clientX, y = event.clientY, now = performance.now();
+    if (!g.axis) {
+      const dx = x - g.startX, dy = y - g.startY;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 9) return;
+      g.axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
+      // From this point the gesture is a scroll, not a tap on the artwork.
+      suppressClick = true;
+      if (g.axis === "x") g.shelf.classList.add("gesture-dragging");
+      try { content.setPointerCapture(event.pointerId); } catch { /* Older WebViews may not support capture. */ }
+    }
+    if (event.cancelable) event.preventDefault();
+    const distance = g.axis === "x" ? g.lastX - x : g.lastY - y;
+    const elapsed = Math.max(8, now - g.lastTime);
+    scrollBy(g.axis === "x" ? g.shelf : content, g.axis, distance);
+    g.speed = g.speed * .35 + (distance / elapsed) * .65;
+    g.lastX = x; g.lastY = y; g.lastTime = now;
+  }, {passive: false});
+  function end(event, cancelled = false) {
+    const g = gesture;
+    if (!g || g.id !== event.pointerId) return;
+    gesture = null;
+    if (!g.axis) return; // Normal taps retain their existing button behavior.
+    if (event.cancelable) event.preventDefault();
+    if (cancelled) g.shelf.classList.remove("gesture-dragging");
+    else glide(g);
+  }
+  content.addEventListener("pointerup", event => end(event));
+  content.addEventListener("pointercancel", event => end(event, true));
+  content.addEventListener("click", event => {
+    if (!suppressClick || event.detail === 0) return;
+    // A drag must never start playback or open a collection on finger release.
+    suppressClick = false;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }, true);
+  document.addEventListener("wheel", stopMomentum, {passive: true});
+  document.addEventListener("keydown", stopMomentum);
+  document.addEventListener("visibilitychange", () => { if (document.hidden) stopMomentum(); });
+}
+installShelfGestures();
+
 function focusables(root=document) {
   return [...root.querySelectorAll("button:not(:disabled), input:not(:disabled), [href], [tabindex='0']")]
     .filter(node=>node.tabIndex>=0 && node.getClientRects().length &&
