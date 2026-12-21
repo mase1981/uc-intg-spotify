@@ -183,6 +183,12 @@ Five entities are created automatically:
 3. Enter Client ID/Secret (you can reuse the same Spotify app) and authorize — **sign in with the other Spotify account** on the consent screen
 4. A second set of entities is created, labeled with that account's name
 
+## Spotify Browser (optional Web View)
+
+A touch-friendly Spotify browser (library, search, queue, devices) can be added as a Web View entity. It is **disabled by default** because it runs a local HTTP server on your network.
+
+Enable with environment variables: `UC_SPOTIFY_WEB_ENABLED=true`. Optional: `UC_SPOTIFY_WEB_PORT` (default 9091), `UC_SPOTIFY_WEB_HOST`, `UC_SPOTIFY_WEB_URL`, `UC_SPOTIFY_WEB_TOKEN`. Access requires an auto-generated key stored in the integration config directory.
+
 ## Upgrading
 
 Device waking adds the Spotify **`streaming`** permission. After upgrading from a version before 3.4.0, **reconfigure the integration and sign in again** so the new permission is granted. Existing playback control keeps working without it, but waking inactive devices will not.

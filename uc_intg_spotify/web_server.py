@@ -90,7 +90,7 @@ async def artwork_rgb(url: str) -> list[int] | None:
 
 
 def enabled() -> bool:
-    return os.getenv("UC_SPOTIFY_WEB_ENABLED", "true").lower() not in ("0", "false", "no")
+    return os.getenv("UC_SPOTIFY_WEB_ENABLED", "false").lower() in ("1", "true", "yes")
 
 
 def load_key(config_dir: str) -> str:

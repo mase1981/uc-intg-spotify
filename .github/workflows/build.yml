@@ -83,6 +83,7 @@ jobs:
               python -m pip install -r requirements.txt && \
               pyinstaller --clean --onedir --strip --name driver \
                 --add-data driver.json:. \
+                --add-data uc_intg_${INTG_NAME}/web:uc_intg_${INTG_NAME}/web \
                 --collect-all zeroconf \
                 --collect-all ucapi \
                 --collect-all ucapi_framework \
@@ -97,6 +98,7 @@ jobs:
                 --hidden-import uc_intg_${INTG_NAME}.select \
                 --hidden-import uc_intg_${INTG_NAME}.sensor \
                 --hidden-import uc_intg_${INTG_NAME}.discovery \
+                --hidden-import uc_intg_${INTG_NAME}.web_server \
                 --paths . \
                 uc_intg_${INTG_NAME}/__init__.py"
 
