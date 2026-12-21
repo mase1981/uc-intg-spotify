@@ -3,3 +3,4 @@ ucapi-framework>=1.10.0
 aiohttp>=3.9.0
 certifi>=2023.0.0
 zeroconf>=0.131.0
+Pillow>=10.3.0

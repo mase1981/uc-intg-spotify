@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <title>Spotify Remote</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header id="header">
+    <button id="back" class="icon header-back" aria-label="Back" hidden data-symbol="arrow_back"></button>
+    <div class="header-title"><span id="brand-mark" data-symbol="graphic_eq" aria-hidden="true"></span><strong id="screen-title">Spotify Remote</strong></div>
+    <button id="account" class="account" aria-label="Switch account"><span data-symbol="account_circle"></span><span id="account-name">Account</span></button>
+  </header>
+  <main id="content" tabindex="-1"></main>
+  <div id="status" role="status" hidden></div>
+  <section id="mini" aria-label="Playback" hidden>
+    <button id="open-player" class="mini-track">
+      <span class="art" id="mini-art" data-symbol="music_note"></span>
+      <span class="track-copy"><strong id="mini-title">Nothing playing</strong><small id="mini-sub"></small></span>
+    </button>
+    <button id="mini-device" class="icon" aria-label="Connect devices" data-symbol="speaker_group"></button>
+    <button id="mini-play" class="icon" aria-label="Play" data-symbol="play_arrow"></button>
+    <div class="mini-progress"><div id="mini-progress-fill"></div></div>
+  </section>
+  <nav id="navigation" aria-label="Navigation">
+    <button data-view="home" class="active"><span class="nav-icon" data-symbol="home"></span><span>Home</span></button>
+    <button data-view="search"><span class="nav-icon" data-symbol="search"></span><span>Search</span></button>
+    <button data-view="library"><span class="nav-icon" data-symbol="library_music"></span><span>Library</span></button>
+  </nav>
+  <div id="context-menu" hidden>
+    <button id="menu-scrim" aria-label="Close options" tabindex="-1"></button>
+    <section id="menu-panel" role="dialog" aria-modal="true" aria-label="Playback options"></section>
+  </div>
+</body>
+</html>

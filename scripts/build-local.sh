@@ -81,7 +81,7 @@ docker run --rm --name "builder-${DRIVER_BASE}-$$" \
   "${IMAGE}" \
   bash -c "cd /workspace && \
     python -m pip install -r requirements.txt && \
-    pyinstaller --clean --onedir --name intg-${DRIVER_BASE} --collect-all zeroconf uc_intg_spotify/driver.py"
+    pyinstaller --clean --onedir --name intg-${DRIVER_BASE} --add-data driver.json:. --add-data uc_intg_spotify/web:uc_intg_spotify/web --collect-all zeroconf --collect-all ucapi --collect-all ucapi_framework --paths . uc_intg_spotify/__init__.py"
 
 mkdir -p artifacts/bin
 mv "dist/intg-${DRIVER_BASE}"/* artifacts/bin
